@@ -1,0 +1,49 @@
+dist: xenial
+
+services:
+  - xvfb
+
+addons:
+  firefox: latest
+  apt:
+    packages: firefox-geckodriver
+
+language: python
+
+python:
+  - '2.7'
+  - '3.4'
+  - '3.5'
+  - '3.6'
+  - '3.7'
+  - '3.8'
+
+if: tag IS blank # do not build tags
+
+install:
+  - pip install -e '.[dev]'
+
+script:
+  - firefox -headless &
+  - make test args='--verbose'
+
+jobs:
+  include:
+    - stage: publish
+      python: '3.8'
+      services: []
+      addons:
+        firefox: 'skip'
+        apt: []
+      install:
+        - nvm install 14
+        - npm install semantic-release@15.x.x @google/semantic-release-replace-plugin@1.x.x
+      script:
+        - npx semantic-release
+        - head -1 smartcar/__init__.py
+      deploy:
+        provider: pypi
+        username: $PYPI_USERNAME
+        password: $PYPI_PASSWORD
+        on:
+          branch: master
